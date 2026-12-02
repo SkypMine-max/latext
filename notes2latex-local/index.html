@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>notes2latex</title>
+<style>
+:root{--bg:#fff;--fg:#0a0a0a;--mut:#737373;--bd:#e5e5e5;--card:#fff;--mb:#f5f5f5;--pr:#171717;--prf:#fafafa;--err:#dc2626}
+@media(prefers-color-scheme:dark){:root{--bg:#0a0a0a;--fg:#fafafa;--mut:#a3a3a3;--bd:#2a2a2a;--card:#141414;--mb:#262626;--pr:#e5e5e5;--prf:#171717}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:0 24px;height:60px;border-bottom:1px solid var(--bd)}
+header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.02em;cursor:pointer}
+.icon{background:none;border:1px solid transparent;color:var(--fg);border-radius:8px;width:36px;height:36px;font-size:18px;cursor:pointer}.icon:hover{background:var(--mb)}
+main{max-width:896px;margin:0 auto;padding:32px 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:24px;margin-bottom:24px}
+.card h2{margin:0 0 4px;font-size:18px}.mut{color:var(--mut)}.sm{font-size:13px}
+.drop{border:2px dashed var(--bd);border-radius:10px;padding:32px;text-align:center;cursor:pointer;margin:20px 0 12px;color:var(--mut)}
+.drop.over,.drop:hover{border-color:var(--pr)}
+.file{display:flex;gap:8px;align-items:center;background:var(--mb);border-radius:6px;padding:8px 12px;margin-bottom:8px;font-size:13px}
+.file span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file button{background:none;border:0;color:var(--mut);cursor:pointer;font-size:16px}
+.btn{background:var(--pr);color:var(--prf);border:0;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:500;cursor:pointer}
+.btn.w{width:100%;padding:12px;margin-top:8px}.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.o{background:none;color:var(--fg);border:1px solid var(--bd)}
+label{display:block;font-weight:500;margin:16px 0 6px}
+input[type=text],input[type=password],textarea{width:100%;padding:9px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+textarea{font-family:ui-monospace,Menlo,monospace;font-size:12px;height:420px;resize:vertical}
+.err{color:var(--err);margin:8px 0;white-space:pre-wrap}.bar{height:6px;background:var(--mb);border-radius:3px;overflow:hidden;margin:12px 0 6px}
+.bar i{display:block;height:100%;width:0;background:var(--pr);transition:width .3s}.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+a.back{cursor:pointer;display:inline-block;margin-bottom:20px;font-weight:500}.hide{display:none}
+</style></head><body>
+<header><h1 id="home">notes2latex</h1><button class="icon" id="gear" title="Settings">&#9881;</button></header>
+<main>
+<div id="v-home">
+ <div class="card"><h2>Convert Notes</h2>
+  <div class="mut">Upload a PDF or images of your handwritten notes to convert them to LaTeX.</div>
+  <div class="drop" id="drop">Drop PDF, PNG, or JPG files here, or click to browse
+   <input id="fi" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.heic,.gif,.bmp,image/*" multiple class="hide"></div>
+  <div id="files"></div><div class="err" id="err"></div>
+  <button class="btn w" id="go" disabled>Convert to LaTeX</button>
+  <div id="prog" class="hide"><div class="bar"><i id="barfill"></i></div><div class="mut sm" id="status"></div></div>
+ </div>
+ <div class="card hide" id="result"><h2>Result</h2><div class="mut sm" style="margin-bottom:12px">LaTeX source. For a PDF, click Open in Overleaf (free) &mdash; no LaTeX install needed.</div>
+  <div class="row"><button class="btn" id="dl">Download .tex</button><button class="btn o" id="cp">Copy</button><button class="btn o" id="ov">Open in Overleaf</button></div>
+  <textarea id="out" spellcheck="false"></textarea></div>
+</div>
+<div id="v-set" class="hide">
+ <a class="back" id="back">&larr; Back</a>
+ <div class="card"><h2>Settings</h2><div class="mut">Saved only in this browser. Each key is sent only to its own provider.</div>
+  <label>Model</label><input type="text" id="model" list="ml">
+  <datalist id="ml"><option value="gemini/gemini-3-flash-preview"><option value="gemini/gemini-3.5-flash-lite"><option value="openai/gpt-4.1"><option value="openai/gpt-4o"><option value="anthropic/claude-sonnet-4-6"><option value="openrouter/google/gemini-3-flash-preview"></datalist>
+  <div class="mut sm" style="margin-top:6px">Start with the provider: <b>gemini/</b>, <b>openai/</b>, <b>anthropic/</b> or <b>openrouter/</b>, then the model name. Stronger models = better LaTeX.</div>
+  <label>Gemini API Key</label><input type="password" id="k_gemini" placeholder="AIza...">
+  <label>OpenAI API Key</label><input type="password" id="k_openai" placeholder="sk-...">
+  <label>Anthropic API Key</label><input type="password" id="k_anthropic" placeholder="sk-ant-...">
+  <label>OpenRouter API Key</label><input type="password" id="k_openrouter" placeholder="sk-or-...">
+  <div class="mut sm" style="margin-top:6px">Fill in any you like. The one matching the model above is used.</div>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="review"> Review pass: a second check of every page against the image (slower, more accurate)</label>
+ </div>
+ <div class="card"><h2>LaTeX Preamble</h2><div class="mut" style="margin-bottom:8px">Add your own packages and \newcommand definitions. Must end with \begin{document}.</div>
+  <textarea id="pre" spellcheck="false" style="height:300px"></textarea>
+  <div class="row" style="margin:10px 0 0"><button class="btn o" id="prereset">Reset to default</button></div></div>
+</div>
+</div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+const PROMPT="You convert handwritten notes (an image of one page) into LaTeX body content.\n\nTranscribe the page faithfully, in reading order, keeping the author's own wording, numbers, units and notation exactly. Do not fix mistakes, add commentary, explanations or solutions, and do not complete unfinished sentences. Ignore crossed-out text; if a correction is written, use the corrected text. Never write remarks about the image itself (for example that text is cut off). If something is truly illegible, write % [illegible] as a LaTeX comment.\n\nStyle:\n- display math in \\[ \\]; inline math in $ $; align* for stacked lines that line up at \"=\" (use & before the =)\n- \\text{...} for words inside math; \\mathrm{...} for chemical formulas and units, e.g. \\mathrm{H}_2, \\mathrm{N}_2 + 3\\mathrm{H}_2 \\longrightarrow 2\\mathrm{NH}_3\n- \\frac for written fractions; \\vec{} for vectors; \\longrightarrow for reaction arrows\n- plain paragraphs for sentences; itemize / enumerate for lists; \\section*{} \\subsection*{} for headings\n- no spatial layout commands (\\vspace, \\hfill, \\marginpar, \\newpage)\n- diagrams: redraw with simple, short TikZ only when the page has a clear diagram, keeping its labels exactly; for complex sketches write % [FIGURE: short description]\n\nYou are typesetting page __N__.\n__OPEN__\nStart with the comment: % --- Page __N__ ---\n\nOutput ONLY raw LaTeX body content: no \\documentclass, no preamble, no \\begin{document} or \\end{document}, no markdown fences, no explanation. Available packages: amsmath, amssymb, amsthm, mathtools, tikz (libraries arrows.meta, decorations.pathreplacing, patterns, calc).", PREAMBLE="\\documentclass[12pt]{article}\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[utf8]{inputenc}\n  \\usepackage[T1]{fontenc}\n\\else\n  \\usepackage[no-math]{fontspec}\n\\fi\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{amsthm}\n\\usepackage{mathtools}\n\\usepackage{tikz}\n\\usetikzlibrary{arrows.meta, decorations.pathreplacing, patterns, calc}\n\\usepackage[margin=2.5cm]{geometry}\n\\usepackage{setspace}\n\\setstretch{1.25}\n\n\\begin{document}";
+const $=id=>document.getElementById(id);let files=[];
+const store={get(k,d){try{return localStorage.getItem(k)??d}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const PROV=['gemini','openai','anthropic','openrouter'];
+$('model').value=store.get('n2l_model2','gemini/gemini-3-flash-preview').replace(/^(?![a-z]+\/)/,'gemini/');
+$('model').oninput=e=>store.set('n2l_model2',e.target.value.trim());
+PROV.forEach(p=>{const el=$('k_'+p);el.value=store.get('n2l_key_'+p,p==='gemini'?store.get('n2l_key',''):'');el.oninput=e=>store.set('n2l_key_'+p,e.target.value.trim())});
+$('pre').value=store.get('n2l_pre2',PREAMBLE);$('pre').oninput=e=>store.set('n2l_pre2',e.target.value);
+$('prereset').onclick=()=>{$('pre').value=PREAMBLE;store.set('n2l_pre2',PREAMBLE)};
+$('review').checked=store.get('n2l_review','0')==='1';$('review').onchange=e=>store.set('n2l_review',e.target.checked?'1':'0');
+const show=v=>{$('v-home').classList.toggle('hide',v!=='home');$('v-set').classList.toggle('hide',v!=='set')};
+$('gear').onclick=()=>show('set');$('back').onclick=$('home').onclick=()=>show('home');
+function render(){$('files').innerHTML='';files.forEach((f,i)=>{const d=document.createElement('div');d.className='file';d.innerHTML='<span></span><button>&times;</button>';d.firstChild.textContent=f.name;d.lastChild.onclick=()=>{files.splice(i,1);render()};$('files').appendChild(d)});$('go').disabled=!files.length}
+const add=l=>{files.push(...[...l]);render()};
+$('drop').onclick=()=>$('fi').click();$('fi').onclick=e=>e.stopPropagation();$('fi').onchange=e=>{add(e.target.files);e.target.value=''};
+$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};$('drop').ondragleave=()=>$('drop').classList.remove('over');
+$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');add(e.dataTransfer.files)};
+const b64=blob=>new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result.split(',')[1]);x.readAsDataURL(blob)});
+async function normImg(f){try{const bm=await createImageBitmap(f),k=Math.min(1,3000/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0,c.width,c.height);return{mime:'image/jpeg',data:c.toDataURL('image/jpeg',.92).split(',')[1]}}
+ catch{return{mime:f.type||'image/png',data:await b64(f)}}}
+async function loadPages(){const pages=[];
+ pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([await (await fetch('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js')).text()],{type:'text/javascript'}));
+ for(const f of files){
+  if(/\.pdf$/i.test(f.name)){const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+   for(let i=1;i<=pdf.numPages;i++){const p=await pdf.getPage(i),v1=p.getViewport({scale:1}),vp=p.getViewport({scale:Math.min(250/72,3000/Math.max(v1.width,v1.height))}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+    await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;pages.push({mime:'image/jpeg',data:c.toDataURL('image/jpeg',.9).split(',')[1]})}}
+  else pages.push(await normImg(f))}
+ return pages}
+const openEnvs=s=>{const st=[];for(const m of s.matchAll(/\\(begin|end)\{([^}]+)\}/g)){if(m[1]==='begin')st.push(m[2]);else if(st.length&&st.at(-1)===m[2])st.pop()}return st};
+const PRE=['\\documentclass','\\usepackage','\\newtheorem','\\theoremstyle','\\pgfplotsset','\\geometry{','\\declaretheoremstyle','\\declaretheorem'];
+const clean=t=>t.replace(/^\s*```(?:latex|tex)?\s*\n?/i,'').replace(/\n?```\s*$/,'').split('\n').filter(l=>{const s=l.trim();return !(PRE.some(p=>s.startsWith(p))||s==='\\begin{document}'||s==='\\end{document}')}).join('\n').trim();
+const REVIEW='You are a meticulous proofreader. You get an image of handwritten notes and a draft LaTeX body for it. Compare the draft to the image symbol by symbol (numbers, signs, subscripts, units, wording). Fix ONLY real transcription mistakes and real LaTeX errors (unbalanced braces, undefined commands, missing $). Do not add, remove, reword or solve anything, and do not add comments. Return ONLY the corrected raw LaTeX body, no markdown fences, no commentary.';
+let stage='',t0=0;const S=(s,done)=>{stage=s;if(done){t0=0;$('status').textContent=s}else{t0=Date.now();$('status').textContent=s}};setInterval(()=>{if(t0)$('status').textContent=stage+' ('+Math.round((Date.now()-t0)/1000)+'s)'},1000);
+const parseModel=m=>{m=(m||'').trim();const i=m.indexOf('/');return i>0&&PROV.includes(m.slice(0,i))?{p:m.slice(0,i),m:m.slice(i+1)}:{p:'gemini',m:m||'gemini-3-flash-preview'}};
+async function post(url,headers,body,name){for(let a=0;;a++){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)});
+ if(r.ok)return r.json();if((r.status===429||r.status>=500)&&a<3){stage='Rate limited, retrying';await new Promise(z=>setTimeout(z,2000*2**a));continue}
+ throw new Error(`${name} error ${r.status}: `+(await r.text()).slice(0,500))}}
+async function llm(sys,text,page){const {p,m}=parseModel($('model').value),key=$('k_'+p).value.trim();
+ if(!key)throw new Error(`No ${p} API key. Click the gear icon and paste your ${p} key (or change the model prefix).`);
+ const url=`data:${page.mime};base64,${page.data}`;let j,t;
+ if(p==='gemini'){const gu=`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,gh={'x-goog-api-key':key},gb={systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text},{inlineData:{mimeType:page.mime,data:page.data}}]}],generationConfig:{...(/gemini-3/.test(m)?{}:{temperature:.1}),maxOutputTokens:16384,...(/gemini-3/.test(m)?{thinkingConfig:{thinkingLevel:'low'}}:{})}};try{j=await post(gu,gh,gb,'Gemini')}catch(e){if(/thinking/i.test(e.message)&&gb.generationConfig.thinkingConfig){delete gb.generationConfig.thinkingConfig;j=await post(gu,gh,gb,'Gemini')}else throw e};
+  t=j.candidates?.[0]?.content?.parts?.map(x=>x.text||'').join('')}
+ else if(p==='anthropic'){j=await post('https://api.anthropic.com/v1/messages',{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},{model:m,max_tokens:16000,system:sys,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:page.mime,data:page.data}},{type:'text',text}]}]},'Anthropic');
+  t=j.content?.map(x=>x.text||'').join('')}
+ else{const msgs=[{role:'system',content:sys},{role:'user',content:[{type:'text',text},{type:'image_url',image_url:{url}}]}];
+  j=p==='openai'?await post('https://api.openai.com/v1/chat/completions',{Authorization:'Bearer '+key},{model:m,messages:msgs,max_completion_tokens:16000},'OpenAI')
+   :await post('https://openrouter.ai/api/v1/chat/completions',{Authorization:'Bearer '+key},{model:m,messages:msgs,max_tokens:16000},'OpenRouter');
+  t=j.choices?.[0]?.message?.content}
+ if(!t)throw new Error('Empty response from model: '+JSON.stringify(j).slice(0,300));return t}
+$('go').onclick=async()=>{$('err').textContent='';$('go').disabled=true;$('result').classList.add('hide');$('prog').classList.remove('hide');$('barfill').style.width='0';
+ try{S('Reading pages...');const pages=await loadPages();let body='';
+  for(let i=0;i<pages.length;i++){S(`Converting page ${i+1} of ${pages.length}...`);
+   const oe=openEnvs(body),n=i+1;
+   const sys=PROMPT.replace(/__N__/g,n).replace('__OPEN__',oe.length?`The previous page ended with these LaTeX environments still open (innermost last): ${oe.join(' > ')}\nContinue inside these environments — do NOT re-open them.\n`:'');
+   const ctx=body?`Here is the LaTeX body from previous pages (last 40 lines):\n\`\`\`latex\n${body.split('\n').slice(-40).join('\n')}\n\`\`\`\nContinue typesetting the next page shown in the image.\n`:'';
+   let t=clean(await llm(sys,ctx+'Typeset the handwritten math notes in this image into LaTeX body content.',pages[i]));
+   if($('review').checked){S(`Reviewing page ${n} of ${pages.length}...`);try{t=clean(await llm(REVIEW,'Draft LaTeX body:\n```latex\n'+t+'\n```\nReturn the corrected LaTeX body.',pages[i]))||t}catch(e){}}
+   body+=(body?'\n\n':'')+t;$('barfill').style.width=(n/pages.length*100)+'%'}
+  const tail=openEnvs(body).reverse().map(e=>`\\end{${e}}`).join('\n');
+  $('out').value=($('pre').value.trim()||PREAMBLE)+'\n'+body+(tail?'\n'+tail:'')+'\n\\end{document}\n';$('result').classList.remove('hide');S('Conversion complete.',1)}
+ catch(e){$('err').textContent=e.message;$('prog').classList.add('hide')}
+ $('go').disabled=!files.length};
+$('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('out').value],{type:'text/plain'}));a.download='output.tex';a.click()};
+$('cp').onclick=async()=>{await navigator.clipboard.writeText($('out').value);$('cp').textContent='Copied!';setTimeout(()=>$('cp').textContent='Copy',1500)};
+$('ov').onclick=()=>{const f=document.createElement('form');f.method='POST';f.action='https://www.overleaf.com/docs';f.target='_blank';const i=document.createElement('input');i.type='hidden';i.name='snip';i.value=$('out').value;f.appendChild(i);document.body.appendChild(f);f.submit();f.remove()};
+</script></body></html>
